@@ -23,6 +23,7 @@ SHELL        := /bin/bash
 .SHELLFLAGS  := -eu -o pipefail -c
 
 UV           ?= uv
+DOCKER_IMAGE ?= ghcr.io/astral-sh/uv:bookworm-slim
 VENV         ?= .venv
 STAMP_DIR    := $(VENV)/.stamps
 INSTALL_STAMP := $(STAMP_DIR)/installed
@@ -100,7 +101,7 @@ gen-clean: ## Wipe generated stubs and do a full clean regen
 	@$(MAKE) gen
 
 # ── Tests + linting ───────────────────────────────────────────────────────────
-.PHONY: test lint typecheck build
+.PHONY: test lint typecheck docker-image build
 
 test: $(INSTALL_STAMP) ## Run pytest with coverage
 	$(call banner,Running test suite)
@@ -126,10 +127,13 @@ $(GUI_STAMP): pyproject.toml $(INSTALL_STAMP)
 gui: $(GUI_STAMP) ## Launch the PySide6 example-runner GUI
 	@$(VENV)/bin/python -m gui
 
-build: ## Build sdist + wheel in Docker (emerges in ./dist on the host)
+docker-image: ## Ensure the Docker builder image is available before building
+	@docker image inspect $(DOCKER_IMAGE) >/dev/null 2>&1 || docker pull $(DOCKER_IMAGE)
+
+build: docker-image ## Build sdist + wheel in Docker (emerges in ./dist on the host)
 	$(call banner,Building distribution artefacts in Docker)
 	@docker run --rm -v $(CURDIR):/workspace -w /workspace \
-		ghcr.io/astral-sh/uv:bookworm-slim \
+		$(DOCKER_IMAGE) \
 		sh -c "uv build --out-dir dist ."
 
 docker-build: build ## Alias for build (fleet standard — Docker build)
