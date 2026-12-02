@@ -17,7 +17,7 @@
 #   make clean      # remove build artefacts
 #   make distclean  # also remove the venv
 
-.DEFAULT_GOAL := help
+.DEFAULT_GOAL := all
 
 SHELL        := /bin/bash
 .SHELLFLAGS  := -eu -o pipefail -c
@@ -50,9 +50,7 @@ endef
 
 # ── Aggregate ─────────────────────────────────────────────────────────────────
 .PHONY: all help check
-all: check
-
-
+all: docker-build
 check: lint typecheck test ## Run lint + typecheck + test
 
 # ── Environment ───────────────────────────────────────────────────────────────
