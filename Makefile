@@ -3,7 +3,7 @@
 # Uses `uv` (https://github.com/astral-sh/uv) for fast, reproducible venvs.
 #
 # Usage:
-#   make            # setup + check (lint + typecheck + test)
+#   make            # build sdist + wheel in Docker (same as make build)
 #   make setup      # create uv venv and install acadia-sdk[dev] in editable mode
 #   make gen        # regenerate proto + dataclass bindings
 #   make gen-check  # fail if committed stubs are stale (regen → diff → revert)
