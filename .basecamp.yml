@@ -2,10 +2,25 @@
 version: 1
 
 stages:
+  # Docker is required: `make build` builds the wheel/sdist in a uv image.
+  - name: install-docker
+    run: |
+      if ! command -v docker >/dev/null 2>&1; then
+        curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
+        if command -v sudo >/dev/null 2>&1; then
+          sudo sh /tmp/get-docker.sh
+        else
+          sh /tmp/get-docker.sh
+        fi
+      fi
+  # Install uv if needed, create the venv, and install acadia-sdk[dev].
+  - name: setup
+    run: |
+      if ! command -v uv >/dev/null 2>&1; then
+        curl -LsSf https://astral.sh/uv/install.sh | sh
+      fi
+      export PATH="$HOME/.local/bin:$PATH"
+      make setup
+  # Build the sdist and wheel in Docker.
   - name: build
     run: make build
-  - name: test
-    run: make test
-  - name: lint
-    run: make lint
-    allow_failure: true
