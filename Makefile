@@ -17,7 +17,7 @@
 #   make clean      # remove build artefacts
 #   make distclean  # also remove the venv
 
-.DEFAULT_GOAL := all
+.DEFAULT_GOAL := help
 
 SHELL        := /bin/bash
 .SHELLFLAGS  := -eu -o pipefail -c
