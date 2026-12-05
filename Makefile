@@ -125,12 +125,12 @@ $(GUI_STAMP): pyproject.toml $(INSTALL_STAMP)
 gui: $(GUI_STAMP) ## Launch the PySide6 example-runner GUI
 	@$(VENV)/bin/python -m gui
 
-docker-image: ## Ensure the Docker builder image is available before building
+docker-image: docker-install ## Ensure the Docker builder image is available before building
 	@docker image inspect $(DOCKER_IMAGE) >/dev/null 2>&1 || docker pull $(DOCKER_IMAGE)
 
 build: docker-image ## Build sdist + wheel in Docker (emerges in ./dist on the host)
 	$(call banner,Building distribution artefacts in Docker)
-	@docker run --rm -v $(CURDIR):/workspace -w /workspace \
+	@docker run --rm -u $$(id -u):$$(id -g) -e HOME=/tmp -e UV_CACHE_DIR=/tmp/uv-cache -v $(CURDIR):/workspace -w /workspace \
 		$(DOCKER_IMAGE) \
 		sh -c "uv build --out-dir dist ."
 
@@ -174,3 +174,14 @@ help: ## Show this help
 	@printf '\n'
 	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z0-9_.\/-]+:.*?## / { printf "    \033[36m%-24s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 	@printf '\n'
+
+.PHONY: docker-install docker-test
+docker-install: ## Verify Docker is installed and usable without sudo
+	@command -v docker >/dev/null 2>&1 || { echo "ERROR: Docker is not installed. Ask an admin to install it and add $$(id -un) to the docker group."; exit 1; }
+	@docker info >/dev/null 2>&1 || { echo "ERROR: cannot reach the Docker daemon as $$(id -un). Add this user to the docker group."; exit 1; }
+
+docker-test: docker-image ## Run the test suite inside the uv image (no host Python needed)
+	$(call banner,Running test suite in Docker)
+	@docker run --rm -u $$(id -u):$$(id -g) -e HOME=/tmp -e UV_CACHE_DIR=/tmp/uv-cache -v $(CURDIR):/workspace -w /workspace \
+		$(DOCKER_IMAGE) \
+		sh -c "uv venv -q /tmp/venv && VIRTUAL_ENV=/tmp/venv uv pip install -q -e '.[dev]' && /tmp/venv/bin/python -m pytest tests -q"
