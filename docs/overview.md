@@ -42,12 +42,13 @@ in the package, so `grpcio-tools` is not required at runtime.
 ## Quick Start
 
 The connection address uses the format `host:port`. The default HAL service
-port is `50051`.
+port on the Acadia-Client is `50052` (the Server's gRPC port 50051 is a
+different endpoint).
 
 ```python
 import acadia_sdk
 
-with acadia_sdk.connect("192.168.1.50:50051") as device:
+with acadia_sdk.connect("192.168.1.50:50052") as device:
 	print("Available peripherals:", device.peripherals())
 
 	imu = device.peripheral("imu")
@@ -69,7 +70,7 @@ Metrics are stored in the result's `output.metrics` map. A metric can contain
 a numeric, boolean, or string value.
 
 ```python
-with acadia_sdk.connect("192.168.1.50:50051") as device:
+with acadia_sdk.connect("192.168.1.50:50052") as device:
 	result = device.peripheral("imu").run_oneshot()
 	test_result = result.results[0]
 	accel_x = test_result.output.metrics["accel_x"].double_value
@@ -79,7 +80,7 @@ with acadia_sdk.connect("192.168.1.50:50051") as device:
 ### Stream monitoring data
 
 ```python
-with acadia_sdk.connect("192.168.1.50:50051") as device:
+with acadia_sdk.connect("192.168.1.50:50052") as device:
 	imu = device.peripheral("imu")
 	for snapshot in imu.monitor(period_ms=100, duration_s=2.0):
 		value = snapshot.results[0].output.metrics["accel_x"].double_value
@@ -89,7 +90,7 @@ with acadia_sdk.connect("192.168.1.50:50051") as device:
 ### Wait for an event
 
 ```python
-with acadia_sdk.connect("192.168.1.50:50051") as device:
+with acadia_sdk.connect("192.168.1.50:50052") as device:
 	imu = device.peripheral("imu")
 	for event in imu.arm_event(expression="accel_x > 0.5"):
 		print("Threshold crossed:", event.results[0].name)
@@ -99,7 +100,7 @@ with acadia_sdk.connect("192.168.1.50:50051") as device:
 ### Run a long-running test
 
 ```python
-with acadia_sdk.connect("192.168.1.50:50051") as device:
+with acadia_sdk.connect("192.168.1.50:50052") as device:
 	cpu = device.peripheral("cpu")
 	cpu.start_long_running(interval_ms=500, duration_s=60)
 	try:
@@ -126,8 +127,8 @@ with acadia_sdk.connect("192.168.1.50:50051") as device:
 Each example accepts an Acadia Client address. For example:
 
 ```bash
-python examples/01_connect_and_discover.py 192.168.1.50:50051
-python examples/02_imu_oneshot.py 192.168.1.50:50051
+python examples/01_connect_and_discover.py 192.168.1.50:50052
+python examples/02_imu_oneshot.py 192.168.1.50:50052
 ```
 
 See the [examples guide](../examples/README.md) for the complete list.

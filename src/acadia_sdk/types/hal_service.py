@@ -171,6 +171,7 @@ class ModuleInfo(_DataclassBase):
     version: int = 0
     status: str = ""
     source_path: str = ""
+    modes: list[str] = field(default_factory=list)
 
     @classmethod
     def from_proto(cls, msg: Any) -> 'ModuleInfo':

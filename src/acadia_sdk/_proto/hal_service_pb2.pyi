@@ -325,6 +325,7 @@ class ModuleInfo(_message.Message):
     VERSION_FIELD_NUMBER: _builtins.int
     STATUS_FIELD_NUMBER: _builtins.int
     SOURCE_PATH_FIELD_NUMBER: _builtins.int
+    MODES_FIELD_NUMBER: _builtins.int
     id: _builtins.str
     """e.g. "cpu" """
     proto_package: _builtins.str
@@ -338,6 +339,10 @@ class ModuleInfo(_message.Message):
     """"active" | "deprecated" """
     source_path: _builtins.str
     """relative path to C++ source header"""
+    @_builtins.property
+    def modes(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]:
+        """IVV-005: supported ExecutionMode names (from modules.yaml)"""
+
     def __init__(
         self,
         *,
@@ -348,10 +353,11 @@ class ModuleInfo(_message.Message):
         version: _builtins.int = ...,
         status: _builtins.str = ...,
         source_path: _builtins.str = ...,
+        modes: _abc.Iterable[_builtins.str] | None = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["config_type", b"config_type", "id", b"id", "proto_package", b"proto_package", "result_type", b"result_type", "source_path", b"source_path", "status", b"status", "version", b"version"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["config_type", b"config_type", "id", b"id", "modes", b"modes", "proto_package", b"proto_package", "result_type", b"result_type", "source_path", b"source_path", "status", b"status", "version", b"version"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 

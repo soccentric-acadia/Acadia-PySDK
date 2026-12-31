@@ -6,7 +6,7 @@ import warnings
 from acadia_sdk._proto import common_pb2 as common__pb2
 from acadia_sdk._proto import hal_service_pb2 as hal__service__pb2
 
-GRPC_GENERATED_VERSION = '1.83.0'
+GRPC_GENERATED_VERSION = '1.86.1'
 GRPC_VERSION = grpc.__version__
 _version_not_supported = False
 

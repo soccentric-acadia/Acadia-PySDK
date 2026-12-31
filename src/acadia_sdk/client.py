@@ -6,7 +6,6 @@ endpoint. Discovery (``peripherals()``) is performed on connect and cached.
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterator
 from contextlib import suppress
 from types import TracebackType
 from typing import TYPE_CHECKING, Any
@@ -31,7 +30,8 @@ def connect(
     """Connect to an Acadia ``HalService`` endpoint.
 
     Args:
-        address: Host:port string, e.g. ``"192.168.1.50:50051"``.
+        address: Host:port string of the Acadia-Client HalService listener,
+            e.g. ``"192.168.1.50:50052"`` (NOT the Server gRPC port 50051).
         timeout: Seconds to wait for the initial ``ListModules`` handshake.
             ``None`` means wait forever.
         tls: Use a TLS channel to the peer (secure deployments).
@@ -45,7 +45,7 @@ def connect(
 
     Example:
         >>> import acadia_sdk as ivv
-        >>> with ivv.connect("192.168.1.50:50051") as dev:
+        >>> with ivv.connect("192.168.1.50:50052") as dev:
         ...     for module_id in dev.peripherals():
         ...         print(module_id)
     """
@@ -134,9 +134,18 @@ class Device:
         return _channel.call_unary(method, request, timeout=timeout,
                                    metadata=self._metadata())
 
-    def _stream(self, name: str, request: Any, *, timeout: float | None) -> Iterator[Any]:
+    def _stream(self, name: str, request: Any, *, timeout: float | None,
+                bounded: bool = False) -> Any:
         method = getattr(self._stub, name)
-        return _channel.call_stream(method, request, timeout=timeout)
+        # IVV-034: streaming RPCs carry the same auth metadata as unary calls.
+        # IVV-038: bounded=True applies bounded_stream backpressure (used by
+        # the single-shot iterator paths; the long-running pump keeps the
+        # plain stream so it can surface initial metadata/session id).
+        if bounded:
+            return _channel.bounded_stream(method, request, timeout=timeout,
+                                           metadata=self._metadata())
+        return _channel.call_stream(method, request, timeout=timeout,
+                                    metadata=self._metadata())
 
     def _serialised(self) -> threading.Lock:
         """The device-wide mutex enforcing one-test-at-a-time semantics."""

@@ -76,11 +76,37 @@ def call_unary(stub_method: Callable[..., T], request: Any, *, timeout: float | 
         raise _translate_rpc_error(rpc_err) from rpc_err
 
 
+class _StreamCall(Iterator[T]):
+    """Iterator over a server stream that also exposes initial metadata
+    (IVV-036: the x-acadia-session-id header announced by HalService)."""
+
+    def __init__(self, call: Any, wrapper: Any) -> None:
+        self._call = call
+        self._gen = wrapper()
+
+    def initial_metadata(self) -> Any:
+        try:
+            return self._call.initial_metadata()
+        except Exception:
+            return ()
+
+    def __iter__(self) -> _StreamCall[T]:
+        return self
+
+    def __next__(self) -> T:
+        return next(self._gen)  # type: ignore[no-any-return]
+
+    def cancel(self) -> None:
+        with suppress(Exception):
+            self._call.cancel()
+
+
 def call_stream(
     stub_method: Callable[..., Iterator[T]],
     request: Any,
     *,
     timeout: float | None = None,
+    metadata: tuple[tuple[str, str], ...] | None = None,
 ) -> Iterator[T]:
     """Iterate a server-streaming RPC, translating gRPC errors to SDK exceptions.
 
@@ -88,16 +114,22 @@ def call_stream(
     underlying gRPC call to release resources.
     """
     try:
-        call = stub_method(request, timeout=timeout)
+        # IVV-034: carry auth/session metadata on streaming RPCs too.
+        call = (stub_method(request, timeout=timeout, metadata=metadata)
+                if metadata else stub_method(request, timeout=timeout))
     except grpc.RpcError as rpc_err:
         raise _translate_rpc_error(rpc_err) from rpc_err
-    try:
-        yield from call
-    except grpc.RpcError as rpc_err:
-        raise _translate_rpc_error(rpc_err) from rpc_err
-    finally:
-        with suppress(Exception):
-            call.cancel()  # type: ignore[attr-defined]
+
+    def _iter() -> Iterator[T]:
+        try:
+            yield from call
+        except grpc.RpcError as rpc_err:
+            raise _translate_rpc_error(rpc_err) from rpc_err
+        finally:
+            with suppress(Exception):
+                call.cancel()  # type: ignore[attr-defined]
+
+    return _StreamCall(call, _iter)
 
 
 # Task 98: bound the stream so a slow consumer cannot grow an unbounded buffer,
@@ -111,6 +143,7 @@ def bounded_stream(
     *,
     timeout: float | None = None,
     max_buffer: int = 256,
+    metadata: tuple[tuple[str, str], ...] | None = None,
 ) -> Iterator[object]:
     """Task 98: bound a server stream so a slow consumer cannot grow an unbounded
     buffer, and make cancellation/shutdown/close deterministic (idempotent).
@@ -129,7 +162,8 @@ def bounded_stream(
     def pump() -> None:
         nonlocal done
         try:
-            call = stub_method(request, timeout=timeout)
+            call = (stub_method(request, timeout=timeout, metadata=metadata)
+                    if metadata else stub_method(request, timeout=timeout))
         except grpc.RpcError as e:
             err[0] = _translate_rpc_error(e)
             with cond:

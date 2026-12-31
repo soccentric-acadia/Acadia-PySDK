@@ -152,12 +152,27 @@ class Peripheral:
     def capabilities(self) -> set[str]:
         """Return the set of capability tags this peripheral supports.
 
-        The current Acadia contract advertises uniform per-mode support for
-        every module, so every peripheral returns the same set:
-        ``{"oneshot", "long_running", "monitor", "event", "self_test", "pause",
-        "resume", "stop"}``. A future per-module capability field can refine this.
+        IVV-035: derived from the module's ``modes`` list advertised by
+        ``ListModules`` (sourced from modules.yaml, IVV-005). When the peer
+        does not advertise modes (older peers), falls back to the uniform set.
         """
-        return set(_DEFAULT_CAPABILITIES)
+        modes = list(getattr(self._info, "modes", []) or [])
+        if not modes:
+            return set(_DEFAULT_CAPABILITIES)
+        upper = {str(m).upper() for m in modes}
+        caps: set[str] = set()
+        if "SINGLE_SHOT" in upper or "ONE_SHOT" in upper:
+            caps.update({"oneshot", "self_test"})
+        if "LONG_TERM" in upper:
+            caps.add("long_running")
+        if "MONITORING" in upper:
+            caps.add("monitor")
+        if "EVENT_BASED" in upper or "EVENT" in upper:
+            caps.add("event")
+        if caps:
+            # Control RPCs are always available for a session that exists.
+            caps.update({"pause", "resume", "stop"})
+        return caps
 
     def _require(self, capability: str) -> None:
         if capability not in self.capabilities():
@@ -357,6 +372,16 @@ class Peripheral:
         def _pump() -> None:
             try:
                 stream = self._device._stream("StartLongTerm", req, timeout=timeout)
+                # IVV-036: capture the server-assigned session id announced in
+                # initial metadata so stop/pause/resume address this session.
+                try:
+                    md = stream.initial_metadata()
+                    for k, v in md:
+                        if k.lower() == "x-acadia-session-id" and v:
+                            session.session_id = v if isinstance(v, str) else v.decode()
+                            break
+                except Exception:
+                    pass
                 for env_pb in stream:
                     if stop_evt.is_set():
                         break
@@ -411,7 +436,8 @@ class Peripheral:
         sess._stop_event.set()
         # Send a Stop RPC to encourage the peer to close its stream promptly.
         try:
-            req = hal_service_pb2.StopRequest(module_id=self.id)
+            # IVV-036: address the specific session when known.
+            req = hal_service_pb2.StopRequest(module_id=self.id, session_id=sess.session_id)
             self._device._call("Stop", req, timeout=timeout)
         except exceptions.IVVError:
             pass  # peer may have already ended the stream
@@ -429,14 +455,16 @@ class Peripheral:
         this is an advisory call that may no-op silently on some peers.
         """
         self._require("pause")
-        req = hal_service_pb2.PauseRequest(module_id=self.id)
+        session_id = self._long_running.session_id if self._long_running else ""
+        req = hal_service_pb2.PauseRequest(module_id=self.id, session_id=session_id)
         resp = self._device._call("Pause", req, timeout=timeout)
         return bool(resp.accepted)
 
     def resume(self, *, timeout: float | None = None) -> bool:
         """Request the peer to resume this peripheral's paused session."""
         self._require("resume")
-        req = hal_service_pb2.ResumeRequest(module_id=self.id)
+        session_id = self._long_running.session_id if self._long_running else ""
+        req = hal_service_pb2.ResumeRequest(module_id=self.id, session_id=session_id)
         resp = self._device._call("Resume", req, timeout=timeout)
         return bool(resp.accepted)
 
@@ -444,7 +472,8 @@ class Peripheral:
 
     def _iter_stream(self, rpc_name: str, request: Any, *, timeout: float | None) -> Iterator[Any]:
         with self._stream_lock():
-            stream = self._device._stream(rpc_name, request, timeout=timeout)
+            # IVV-038: bound the buffer for slow consumers.
+            stream = self._device._stream(rpc_name, request, timeout=timeout, bounded=True)
             for env_pb in stream:
                 env_dc = common_types.ResultEnvelope.from_proto(env_pb)
                 _check_envelope_status(env_dc)
