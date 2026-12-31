@@ -188,3 +188,8 @@ docker-test: docker-image ## Run the test suite inside the uv image (no host Pyt
 	@docker run --rm -u $$(id -u):$$(id -g) -e HOME=/tmp -e UV_CACHE_DIR=/tmp/uv-cache -v $(CURDIR):/workspace -w /workspace \
 		$(DOCKER_IMAGE) \
 		sh -c "uv venv -q /tmp/venv && VIRTUAL_ENV=/tmp/venv uv pip install -q -e '.[dev]' && /tmp/venv/bin/python -m pytest tests -q"
+
+# Standard fleet target: run the same stages as .basecamp.yml locally.
+.PHONY: ci
+ci: ## Run the Basecamp pipeline stages locally (setup, build, test, lint)
+	@./bootstrap.sh
