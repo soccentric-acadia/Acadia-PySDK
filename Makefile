@@ -99,12 +99,15 @@ gen-clean: ## Wipe generated stubs and do a full clean regen
 	@$(MAKE) gen
 
 # ── Tests + linting ───────────────────────────────────────────────────────────
-.PHONY: test lint typecheck docker-image build
+.PHONY: test e2e lint typecheck docker-image build
 
 test: $(INSTALL_STAMP) ## Run pytest with coverage
 	$(call banner,Running test suite)
 	@$(VENV)/bin/python -m pytest tests \
 		--cov=acadia_sdk --cov-report=term-missing -q
+
+e2e: $(INSTALL_STAMP) ## Run the real-Client end-to-end tests (needs ../Acadia-Client binary + docker for ARM64)
+	@$(VENV)/bin/python -m pytest tests/test_real_client_e2e.py -q
 
 lint: $(INSTALL_STAMP) ## Run ruff
 	$(call banner,Linting with ruff)

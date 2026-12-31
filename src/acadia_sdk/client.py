@@ -87,7 +87,10 @@ class Device:
     def _handshake(self, *, timeout: float | None) -> None:
         """Call ``ListModules`` and cache the registry."""
         req = hal_service_pb2.ListModulesRequest()
-        resp = _channel.call_unary(self._stub.ListModules, req, timeout=timeout)
+        # IVV-046: the handshake ListModules must carry the auth metadata too
+        # (caught by the real-client end-to-end test).
+        resp = _channel.call_unary(self._stub.ListModules, req, timeout=timeout,
+                                   metadata=self._metadata())
         dc_resp = hal_types.ListModulesResponse.from_proto(resp)
         self._modules = {m.id: m for m in dc_resp.modules}
         _channel.handshake_modules(dc_resp.modules)
