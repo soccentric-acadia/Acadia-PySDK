@@ -5,6 +5,7 @@ Notable changes to this repository, newest first.
 ## Unreleased
 
 - Add the proprietary license notice, contributing guide, security policy and this changelog.
+- docs/examples/gui: use the Client HalService port 50052 (IVV-063)
 - Streaming RPCs send auth metadata; capabilities derived from ModuleInfo.modes; session id captured for Stop/Pause/Resume; bounded_stream used for iterator streams; regenerated protos (IVV-034, IVV-035, IVV-036, IVV-037, IVV-038, IVV-039)
 
 ## 2026-12-27

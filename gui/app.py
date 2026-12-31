@@ -28,7 +28,7 @@ from gui.examples import ExampleScript, default_examples_dir, discover_examples
 from gui.fake_device import FakeDevice
 from gui.runner import ExampleRunner
 
-DEFAULT_ADDRESS = "127.0.0.1:50051"
+DEFAULT_ADDRESS = "127.0.0.1:50052"
 
 _STATUS_QUEUED = '<span style="color:#8a8a8a">queued…</span>'
 _STATUS_RUNNING = '<span style="color:#b8860b">● running…</span>'

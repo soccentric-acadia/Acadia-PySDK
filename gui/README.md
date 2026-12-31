@@ -21,7 +21,7 @@ uv pip install -e ".[gui]"
 
 * **One tab per example** — tabs are auto-discovered from `examples/NN_*.py`,
   so new numbered examples appear as new tabs without any code change.
-* **Toolbar** — device address (default `127.0.0.1:50051`), a built-in
+* **Toolbar** — device address (default `127.0.0.1:50052`), a built-in
   *fake device* toggle, **Run all**, and **Stop**.
 * **Per tab** — the example's docstring, a Run button, a status line
   (queued / running / ✓ passed / ✗ failed / ■ stopped), and the live output log.
@@ -40,4 +40,4 @@ uv pip install -e ".[gui]"
   running, every example executes against the in-process fake HAL and should
   pass.
 * To run against a real Acadia device, stop the fake device and enter its
-  address, e.g. `192.168.1.50:50051`.
+  address, e.g. `192.168.1.50:50052`.
